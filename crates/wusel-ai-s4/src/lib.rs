@@ -97,6 +97,10 @@ impl Ai for Layers {
         level == HARD && self.0.plays(tribe)
     }
 
+    fn builds_only_on_random_maps(&self) -> bool {
+        true
+    }
+
     fn is_on_trial(&self) -> bool {
         true
     }

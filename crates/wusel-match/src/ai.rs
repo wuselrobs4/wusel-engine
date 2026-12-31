@@ -500,6 +500,11 @@ pub trait Ai: Send + Sync {
         false
     }
 
+    /// The usual one builds by it only on random maps, for which it was made; elsewhere the next one does ([`builder`]).
+    fn builds_only_on_random_maps(&self) -> bool {
+        false
+    }
+
     /// One of the program's own that is still being tried out, or only another manner of the usual one:
     /// offered only to whoever asks for experimental things.
     fn is_on_trial(&self) -> bool {
@@ -668,9 +673,12 @@ pub fn find(computer: &Computer) -> Option<Arc<dyn Ai>> {
 }
 
 /// Whose order the usual computer player of Settlers IV builds by with this tribe: that one sits down for it,
-/// with its name and everything else it has. `None`: it builds as the rules do.
-pub fn builder(chosen: &Computer, tribe: Tribe) -> Option<Computer> {
-    let ai = all().into_iter().find(|a| chosen.ai == S4_OWN && a.is_like_the_usual() && a.builds_for_the_usual(tribe, chosen.level))?;
+/// with its name and everything else it has. `None`: it builds as the rules do. On a random map one that was made
+/// for those comes before the others, and on all other maps it is none.
+pub fn builder(chosen: &Computer, tribe: Tribe, random_map: bool) -> Option<Computer> {
+    let fits = |a: &Arc<dyn Ai>| chosen.ai == S4_OWN && a.is_like_the_usual() && a.builds_for_the_usual(tribe, chosen.level);
+    let those = all().into_iter().filter(|a| fits(a) && (random_map || !a.builds_only_on_random_maps()));
+    let ai = those.min_by_key(|a| !a.builds_only_on_random_maps())?;
     Some(Computer { ai: ai.about().id.clone(), ..chosen.clone() })
 }
 

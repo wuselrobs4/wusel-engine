@@ -31,6 +31,17 @@ fn begin(goods: u8, options: &[(&str, i32)]) -> Option<Match> {
     Some(s.begin(&map, Some(path), &book, 7).unwrap())
 }
 
+/// Layers was made for random maps: on every other one the order of the Romans still builds.
+#[test]
+fn layers_builds_only_on_random_maps() {
+    wusel_mind::play::install();
+    let (romans, vikings) = ([ROMANS, VIKINGS].map(|number| Tribe { game: GameId::S4, number })).into();
+    let who = |level, tribe, random| wusel_match::ai::builder(&Computer::new(S4_OWN, level), tribe, random).map(|c| c.ai);
+    assert_eq!(who(3, romans, true).as_deref(), Some("layers"));
+    assert_eq!(who(3, romans, false).as_deref(), Some("plan-romans"));
+    assert_eq!((who(2, romans, true), who(3, vikings, true)), (None, who(3, vikings, false)));
+}
+
 #[test]
 fn a_hard_roman_leaves_its_town_to_layers() {
     let Some(mut m) = begin(2, &[("sturdy_computers", 1)]) else { return };

@@ -567,7 +567,7 @@ impl Menu {
     /// What is arranged there is not what the showcase is for any more: somebody plays who is not better than they used to be.
     fn shows_others(&self, s: &Setup) -> bool {
         // (nor is there anything to say where nobody knows such an order)
-        if ai::builder(&shown(), Tribe { game: GameId::S4, number: 0 }).is_none() {
+        if ai::builder(&shown(), Tribe { game: GameId::S4, number: 0 }, true).is_none() {
             return false;
         }
         let (here, mine) = (self.plays_here(s), s.players_of(self.world.machine));

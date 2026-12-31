@@ -1761,7 +1761,7 @@ impl Setup {
         // (building orders are made for a war with goods to begin with, and the original's computer players have none)
         let value = |key| wusel_options::value_in(&self.options, key);
         let orders = !self.campaign && self.map.game == GameId::S4 && matches!(self.goods, 2 | 3) && (value("sturdy_computers") != 0 || computer.is_ours()) && value("goal") == 0;
-        ai::builder(computer, tribe).filter(|_| orders)
+        ai::builder(computer, tribe, random::is_name(Path::new(&self.map.name))).filter(|_| orders)
     }
 
     /// The usual computer player of Settlers IV plays this tribe in this match better than it used to: by an order

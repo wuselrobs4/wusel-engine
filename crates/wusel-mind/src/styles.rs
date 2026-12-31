@@ -146,7 +146,7 @@ static PLANS: [Plan; 5] = [
         name: "Romans test, small",
         about: "Experimental. Builds by a plan, step by step: a little wood and stone, food and the first barracks early, then more of everything.",
         tribes: &[],
-        usual: &[],
+        usual: &[0],
         json: include_str!("styles/plan-romans.json"),
     },
     Plan {
