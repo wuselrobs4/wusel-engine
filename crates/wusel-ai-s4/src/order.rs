@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! What a town consists of: stages, each with buildings and how many of them there shall be in all.
-//! For now it is one order for everybody, the small one of the Romans with many goods at the start
-//! (`ai/plans/romans.json` of the team). Later the strategy chooses and changes it.
+//! For now it is one order for everybody, the small one of the Romans with many goods at the start. Later the strategy chooses and changes it.
 
 use serde::{Deserialize, Serialize};
 

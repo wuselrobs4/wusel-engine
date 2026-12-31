@@ -37,7 +37,7 @@ impl Cutter {
 }
 
 /// Fields of way for a stone by where its heap lies from the hut, on free ground: from the door to the heap, to the
-/// pile and home. Measured in matches with a single heap at every place (bin karte), 30 fields around. It is no circle: ways
+/// pile and home. Measured in matches with a single heap at every place, 30 fields around. It is no circle: ways
 /// go along the three directions of the grid, round his own house, and past the pile at its right side.
 pub struct Ways(Vec<i32>);
 const HALF: i32 = 30;

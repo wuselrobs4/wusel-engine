@@ -150,7 +150,7 @@ impl Groups {
             Some(h.pos.offset(info.door.0, info.door.1))
         };
         let least = Self::owned(g, v, self.all[i].ground).min(90);
-        let (old, cutters) = (self.all[i].ground, self.all[i].cutters.iter().filter_map(door).collect::<Vec<_>>());
+        let old = self.all[i].ground;
         let forester = self.all[i].forester.as_ref().and_then(door);
         let around = Spiral::get().up_to(reach as usize).iter().map(|e| old.offset(e.dx.into(), e.dy.into()));
         let mut best: Option<(i32, Pos)> = None;
@@ -167,7 +167,7 @@ impl Groups {
             }
             // (a tree takes the room of twenty fields)
             let room = crate::place::places(g, v.eco, p, GROUND, wusel_game::nature::Search::TreeSeedPos) / 20 + land.trees_near(g, p, GROUND);
-            let way: i32 = cutters.iter().map(|d| d.dist(p)).sum::<i32>() * 0 + forester.map_or(0, |d| d.dist(p)) * 30;
+            let way: i32 = forester.map_or(0, |d| d.dist(p)) * 30;
             let good = room.min(10) * 20 - way;
             if best.is_none_or(|x| good > x.0) {
                 best = Some((good, p));

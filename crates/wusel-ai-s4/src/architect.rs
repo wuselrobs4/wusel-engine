@@ -296,12 +296,6 @@ impl Architect {
         if both > 0 && armed >= both && v.has(good::GOLDBAR) >= 2 * both && v.count(b::BARRACKS) < 4 && v.built(b::BARRACKS) == v.count(b::BARRACKS) && !self.no_place.contains_key(&b::BARRACKS) {
             return Some((b::BARRACKS, "weapons and gold"));
         }
-        // (nobody left to carry: a home before everything else, as soon as the first 8 woodcutters are there)
-        let coming: u32 = v.homes().map(|h| h.inside).sum();
-        let homes = v.homes().filter(|h| !h.built).count();
-        if v.count(b::WOODCUTTER) >= 8 && homes < 1 && v.spare() + (coming as i32) < -99 && !self.no_place.contains_key(&b::HOME) {
-            return Some((b::HOME, "nobody to carry"));
-        }
         // (the next stonecutter before the stones run short: everything else hangs on them)
         let most = 14;
         let begun = v.sites().filter(|h| h.btype == b::STONECUTTER).count();
@@ -389,11 +383,10 @@ impl Architect {
         // (RobS4, 31 December: towers come out of the plan. Soon there have to be mines, so they go straight to the ore.)
 
         // (the pioneers do not wait for the towers: gold eight fields behind the border lay there for twenty minutes)
-        let own_way = 1;
         // (only where gold is what is missing: elsewhere they took people and boards from the weapons)
         let low = 800;
         let gold_short = Plenty::of(v) != Plenty::Gold && (!can(b::GOLDMINE) || self.land.as_ref().is_some_and(|l| l.own_ore[2] < low));
-        if own_way > 0 && let Some(land) = &self.land {
+        if let Some(land) = &self.land {
             let least = [800, 400, 2000];
             let mines = [b::COALMINE, b::IRONMINE, b::GOLDMINE];
             for kind in 0..3 {
@@ -410,7 +403,7 @@ impl Architect {
         }
         let mut goes = false;
         // (gold has a place of its own, or two other towers are always under way)
-        let slots = 2 + usize::from(own_way > 0 && gold_short && v.built(b::TOOLSMITH) > 0) * 1;
+        let slots = 2 + usize::from(gold_short && v.built(b::TOOLSMITH) > 0);
         if begun < slots && can(b::SMALL_TOWER) && v.free_soldiers as usize > self.empty && let Some(land) = &self.land {
             let wants = [(1, b::IRONMINE, 400), (0, b::COALMINE, 800), (2, b::GOLDMINE, 2000)];
             let few = 100 > land.own_rocks && v.built(b::STONEMINE) < 2;
@@ -426,13 +419,7 @@ impl Architect {
                 (Some((kind, d)), _) => self.way = Some((kind, d, g.tick)),
                 (None, _) => self.way = None,
             }
-            let stuck = self.way.is_some_and(|w| w.2 + 180 * SECOND < g.tick);
-            let dig = goal.filter(|x| x.0 != 5 || stuck).filter(|_| stuck || near.is_some_and(|n| n.1 <= 0)).map(|x| x.1);
-            if own_way == 0 {
-                self.dig = dig;
-            }
-
-            let goal = goal.filter(|_| self.dig.is_none() || own_way == 2);
+            let goal = goal.filter(|_| self.dig.is_none());
             // (then the others wait: all of them together kept this one from ever being begun)
             goes = false;
             if let Some((kind, p)) = goal && !v.sites().any(|h| is_tower(h.btype) && h.pos.dist(p) < land.near_goal(p) + 24) {
@@ -475,16 +462,9 @@ impl Architect {
         }
         let plenty = Plenty::of(v);
         // (RobS4, 31 December: whoever has two stone mines builds two farms, a mill and two bakeries for them)
-        let fed = match 2 {
-            0 => false,
-            1 => v.count(b::STONEMINE) >= 2,
-            _ => v.count(b::STONEMINE) >= 2 && v.count(b::BAKERY) >= 2,
-        };
+        let fed = v.count(b::STONEMINE) >= 2 && v.count(b::BAKERY) >= 2;
         // (two iron smelters to three weaponsmiths, one more smelter for the tools)
         let smiths = (v.count(b::SMELTIRON).max(1) - 1) * 3 / 2 + 1;
-        if let Some(next) = self.lying(g, v, plenty) {
-            return Some(next);
-        }
         if let Some(btype) = self.food(v, fed) {
             match lacking(g, v, btype, if smith { 2 } else { 0 }) {
                 None => return Some((btype, "food for the mines")),
@@ -541,33 +521,6 @@ impl Architect {
 
         self.stage = order::ROMANS.len();
         self.grow(g, v)
-    }
-
-    /// RobS4, 31 December: what lies about has too few who use it up. Ore with coal beside it wants a smelter, and
-    /// ore without coal a coal mine.
-    fn lying(&self, g: &Game, v: &View, plenty: Plenty) -> Option<(u16, &'static str)> {
-        let much = 0;
-        if much == 0 || v.built(b::TOOLSMITH) == 0 || v.count(b::COALMINE) < 2 {
-            return None;
-        }
-        let coal = v.has(good::COAL);
-        let begun = |t: u16| v.count(t) - v.built(t);
-        let can = |t: u16| !self.no_place.contains_key(&t) && lacking(g, v, t, 0).is_none();
-        let (gold, iron) = (v.has(good::GOLDORE) >= much && plenty != Plenty::Gold, v.has(good::IRONORE) >= much / 2 && plenty != Plenty::Weapons);
-        if coal >= 6 {
-            if gold && begun(b::SMELTGOLD) == 0 && can(b::SMELTGOLD) {
-                return Some((b::SMELTGOLD, "gold ore lies about"));
-            }
-            if v.has(good::IRONBAR) >= much / 2 && plenty != Plenty::Weapons && begun(b::WEAPONSMITH) == 0 && can(b::WEAPONSMITH) {
-                return Some((b::WEAPONSMITH, "iron lies about"));
-            }
-            if iron && begun(b::SMELTIRON) == 0 && can(b::SMELTIRON) {
-                return Some((b::SMELTIRON, "iron ore lies about"));
-            }
-        } else if (gold && v.built(b::SMELTGOLD) > 0 || iron) && begun(b::COALMINE) < 1 && can(b::COALMINE) {
-            return Some((b::COALMINE, "ore waits for coal"));
-        }
-        None
     }
 
     /// Whatever is held up, there is always something to build: the house whose work limits the number of the best
@@ -660,11 +613,7 @@ impl Architect {
 
     /// The first 8 woodcutters and 3 sawmills are there, and the smelter and the toolsmith have begun.
     fn stands_first(&self, v: &View) -> bool {
-        match 1 {
-            0 => true,
-            1 => v.count(b::TOOLSMITH) > 0 && v.count(b::SMELTIRON) > 0,
-            _ => v.built(b::TOOLSMITH) > 0,
-        }
+        v.count(b::TOOLSMITH) > 0 && v.count(b::SMELTIRON) > 0
     }
 
     /// The place of a home that is gone, for the next one.
@@ -790,12 +739,7 @@ impl Architect {
             // (RobS4, 30 December: first the 8 woodcutters and 3 sawmills stand, and only then come the smelter and
             // the toolsmith. Where the land has no room for so many it goes on after a while all the same.)
             if matches!(btype, b::SMELTIRON | b::TOOLSMITH) && g.tick < 16 * 60 * SECOND {
-                let has = |t: u16| match 1 {
-                    1 => v.built(t),
-                    2 => v.houses.iter().filter(|h| h.btype == t && (h.built || h.lacks == [0, 0])).count(),
-                    _ => 99,
-                };
-                if has(b::WOODCUTTER) < 8 || has(b::SAWMILL) < 3 {
+                if v.built(b::WOODCUTTER) < 8 || v.built(b::SAWMILL) < 3 {
                     self.waits = "wood first";
                     return if v.count(b::WOODCUTTER) < 8 { self.more_land(v, 1) } else { None };
                 }
@@ -914,15 +858,9 @@ impl Architect {
         for (k, (good, cost)) in [(good::BOARD, info.boards), (good::STONE, info.stone)].into_iter().enumerate() {
             let saves = |t: u16| self.dry && matches!(t, b::STONECUTTER | b::STONEMINE);
             let promised: u32 = if saves(btype) { v.sites().filter(|h| saves(h.btype)).map(|h| h.lacks[k]).sum() } else { v.sites().map(|h| h.lacks[k]).sum() };
-            // (the last ones are for those who bring new ones, or it would never go on)
-            let brings = match k {
-                0 => matches!(btype, b::WOODCUTTER | b::SAWMILL | b::FORESTER | b::HOME),
-                _ => matches!(btype, b::STONECUTTER | b::STONEMINE | b::WOODCUTTER | b::SAWMILL),
-            } || is_tower(btype);
             let goal = !self.opened && matches!(btype, b::SMELTIRON | b::TOOLSMITH) || matches!(btype, b::COALMINE | b::IRONMINE) && v.count(btype) == 0;
-            let kept = if brings || goal || b::HOMES.contains(&btype) && v.spare() < 8 { 0 } else if self.opened { 0 } else { 0 };
             let ahead = if goal { ahead.max(6) } else if self.opened { ahead.max(10) } else { ahead };
-            if promised + cost.max(0) as u32 + kept > v.has(good) + ahead {
+            if promised + cost.max(0) as u32 > v.has(good) + ahead {
                 self.waits = if k == 0 { "boards" } else { "stones" };
                 return false;
             }

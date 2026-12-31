@@ -485,7 +485,7 @@ pub fn find(g: &Game, v: &View, land: &Land, shore: &Shore, groups: &Groups, pla
                 if let Some(goal) = wish.goal {
                     return Some(new * 10 / 100 - p.dist(goal) * 20 - home);
                 }
-                bring + new * if wish.gather.is_some() { 10 } else { 40 } / 100 + wished.iter().map(pull).sum::<i32>() - home * 1
+                bring + new * if wish.gather.is_some() { 10 } else { 40 } / 100 + wished.iter().map(pull).sum::<i32>() - home
             }
             _ if ore.is_some() => {
                 // (exactly the fields the miner digs in: a poor place eats the meals and brings nothing)
@@ -603,7 +603,7 @@ pub fn find(g: &Game, v: &View, land: &Land, shore: &Shore, groups: &Groups, pla
         };
         // (a forester's young trees stay on the side of the wood)
         let over = if btype == b::FORESTER { shore.over(p.offset(center.0, center.1), info.working_area_radius) * 10 } else { 0 };
-        let s = s - over - inland * 0 + snug(g, v, p) * 3 + fine - (i32::from(check.level) - 1) * 40;
+        let s = s - over + snug(g, v, p) * 3 + fine - (i32::from(check.level) - 1) * 40;
         if best.is_none_or(|x| s > x.0) {
             best = Some((s, p));
         }
